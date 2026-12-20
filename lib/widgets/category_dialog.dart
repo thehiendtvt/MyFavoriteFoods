@@ -11,7 +11,7 @@ const _emojiChoices = [
 /// Hộp thoại thêm / sửa nhóm món. Trả về (tên, emoji) hoặc null nếu hủy.
 Future<({String name, String emoji})?> showCategoryDialog(
   BuildContext context, {
-  Category? existing,
+  FoodCategory? existing,
   required List<String> takenNames,
 }) {
   return showDialog<({String name, String emoji})>(
@@ -21,7 +21,7 @@ Future<({String name, String emoji})?> showCategoryDialog(
 }
 
 class _CategoryDialog extends StatefulWidget {
-  final Category? existing;
+  final FoodCategory? existing;
   final List<String> takenNames;
   const _CategoryDialog({this.existing, required this.takenNames});
 

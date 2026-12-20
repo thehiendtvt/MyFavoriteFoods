@@ -69,7 +69,7 @@ class ManageCategoriesScreen extends StatelessWidget {
     if (res != null) await cats.add(res.name, res.emoji);
   }
 
-  Future<void> _edit(BuildContext context, Category c) async {
+  Future<void> _edit(BuildContext context, FoodCategory c) async {
     final cats = context.read<CategoryProvider>();
     final res = await showCategoryDialog(
       context,
@@ -79,7 +79,7 @@ class ManageCategoriesScreen extends StatelessWidget {
     if (res != null) await cats.update(c.copyWith(name: res.name, emoji: res.emoji));
   }
 
-  Future<void> _delete(BuildContext context, Category c) async {
+  Future<void> _delete(BuildContext context, FoodCategory c) async {
     final cats = context.read<CategoryProvider>();
     final foods = context.read<FoodProvider>();
     final count = foods.countIn(c.id);

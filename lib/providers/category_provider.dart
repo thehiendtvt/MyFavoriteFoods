@@ -5,8 +5,8 @@ import '../services/storage_service.dart';
 
 /// Quản lý danh sách nhóm món (thêm / sửa / xóa).
 class CategoryProvider extends ChangeNotifier {
-  List<Category> _items = [];
-  List<Category> get items => List.unmodifiable(_items);
+  List<FoodCategory> _items = [];
+  List<FoodCategory> get items => List.unmodifiable(_items);
 
   Future<void> load() async {
     var list = StorageService.getCategories();
@@ -20,7 +20,7 @@ class CategoryProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<Category> _sorted(List<Category> list) {
+  List<FoodCategory> _sorted(List<FoodCategory> list) {
     list.sort((a, b) {
       // "Khác" luôn nằm cuối
       if (a.id == kOtherCategoryId) return 1;
@@ -30,7 +30,7 @@ class CategoryProvider extends ChangeNotifier {
     return list;
   }
 
-  Category? byId(String? id) {
+  FoodCategory? byId(String? id) {
     for (final c in _items) {
       if (c.id == id) return c;
     }
@@ -38,14 +38,14 @@ class CategoryProvider extends ChangeNotifier {
   }
 
   /// Lấy nhóm theo id; nếu không còn thì trả về nhóm "Khác".
-  Category byIdOrOther(String? id) =>
+  FoodCategory byIdOrOther(String? id) =>
       byId(id) ?? byId(kOtherCategoryId) ?? kDefaultCategories.last;
 
-  Future<Category> add(String name, String emoji) async {
+  Future<FoodCategory> add(String name, String emoji) async {
     final maxOrder = _items
         .where((c) => c.id != kOtherCategoryId)
         .fold<int>(0, (m, c) => c.order > m ? c.order : m);
-    final c = Category(
+    final c = FoodCategory(
       id: 'c${DateTime.now().microsecondsSinceEpoch}',
       name: name.trim(),
       emoji: emoji,
@@ -57,7 +57,7 @@ class CategoryProvider extends ChangeNotifier {
     return c;
   }
 
-  Future<void> update(Category c) async {
+  Future<void> update(FoodCategory c) async {
     await StorageService.saveCategory(c);
     _items = _sorted([for (final e in _items) e.id == c.id ? c : e]);
     notifyListeners();

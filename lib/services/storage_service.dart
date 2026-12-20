@@ -30,17 +30,17 @@ class StorageService {
   }
 
   // ---------- Nhóm món ----------
-  static List<Category> getCategories() {
-    final result = <Category>[];
+  static List<FoodCategory> getCategories() {
+    final result = <FoodCategory>[];
     for (final raw in _categories.values) {
       try {
-        result.add(Category.fromJson(jsonDecode(raw) as Map<String, dynamic>));
+        result.add(FoodCategory.fromJson(jsonDecode(raw) as Map<String, dynamic>));
       } catch (_) {}
     }
     return result;
   }
 
-  static Future<void> saveCategory(Category c) =>
+  static Future<void> saveCategory(FoodCategory c) =>
       _categories.put(c.id, jsonEncode(c.toJson()));
 
   static Future<void> deleteCategory(String id) => _categories.delete(id);

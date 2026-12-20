@@ -8,7 +8,7 @@ import 'food_image.dart';
 /// Card hiển thị một món ở danh sách chính.
 class FoodCard extends StatelessWidget {
   final FoodItem item;
-  final Category? category;
+  final FoodCategory? category;
   final VoidCallback onTap;
 
   const FoodCard({super.key, required this.item, this.category, required this.onTap});
