@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 
-/// Bảng màu "đồ ăn ngon": cam ấm, đỏ nhẹ, kem, xanh lá nhạt.
+/// Bảng màu: xanh mint nhạt làm chủ đạo, điểm nhấn san hô/đào cho cảm giác "ngon miệng".
 class AppColors {
-  static const orange = Color(0xFFFF6A00);
-  static const orangeLight = Color(0xFFFF9A1F);
-  static const red = Color(0xFFE8452C);
-  static const cream = Color(0xFFFFF8F0);
-  static const green = Color(0xFF7CB342);
-  static const greenLight = Color(0xFFE6F2D5);
+  static const primary = Color(0xFF14998F);
+  static const primaryLight = Color(0xFF4FCDBD);
+  static const coral = Color(0xFFE8743B);
+  static const peach = Color(0xFFFFE8D6);
+  static const mintBg = Color(0xFFF1FBF8);
+  static const mintContainer = Color(0xFFD9F4EE);
 
   static const headerGradient = LinearGradient(
-    colors: [orangeLight, Color(0xFFFF5A1F)],
+    colors: [Color(0xFF4FCDBD), Color(0xFF12978D)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -19,24 +19,30 @@ class AppColors {
 class AppTheme {
   static ThemeData light() {
     final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.orange,
+      seedColor: AppColors.primary,
       brightness: Brightness.light,
     ).copyWith(
-      primary: AppColors.orange,
-      secondary: AppColors.green,
-      secondaryContainer: AppColors.greenLight,
-      tertiary: AppColors.red,
+      primary: AppColors.primary,
+      onPrimary: Colors.white,
+      primaryContainer: AppColors.mintContainer,
+      onPrimaryContainer: const Color(0xFF0B5D56),
+      secondary: AppColors.coral,
+      secondaryContainer: AppColors.peach,
       surface: Colors.white,
     );
-    return _build(scheme, AppColors.cream);
+    return _build(scheme, AppColors.mintBg);
   }
 
   static ThemeData dark() {
     final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.orange,
+      seedColor: AppColors.primary,
       brightness: Brightness.dark,
-    ).copyWith(primary: AppColors.orangeLight, secondary: const Color(0xFF9CCC65));
-    return _build(scheme, const Color(0xFF1C1612));
+    ).copyWith(
+      primary: const Color(0xFF5CCFC0),
+      onPrimary: const Color(0xFF00332E),
+      secondary: const Color(0xFFFFB27F),
+    );
+    return _build(scheme, const Color(0xFF0F1A19));
   }
 
   static ThemeData _build(ColorScheme scheme, Color background) {
@@ -52,9 +58,13 @@ class AppTheme {
       ),
       cardTheme: CardThemeData(
         elevation: 2,
-        shadowColor: AppColors.orange.withValues(alpha: 0.25),
+        shadowColor: AppColors.primary.withValues(alpha: 0.25),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         margin: EdgeInsets.zero,
+      ),
+      chipTheme: ChipThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        side: BorderSide(color: scheme.outlineVariant),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -86,7 +96,7 @@ class AppTheme {
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: scheme.primary,
-        foregroundColor: Colors.white,
+        foregroundColor: scheme.onPrimary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
       snackBarTheme: SnackBarThemeData(

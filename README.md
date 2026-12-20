@@ -4,23 +4,26 @@
 
 ## ✨ Tính năng
 
-- Thêm / sửa / xóa món: tên món, tên quán, địa chỉ (bắt buộc), ghi chú, link nguồn, hình ảnh (chụp hoặc chọn từ thư viện), ngày thêm tự động
+- Thêm / sửa / xóa món: tên món, tên quán, nhóm món, địa chỉ, ghi chú, link nguồn, hình ảnh (chụp hoặc chọn từ thư viện), ngày thêm tự động
+- **Địa chỉ tách ô**: số nhà + tên đường nhập tay; phường/xã và tỉnh/thành chọn từ danh sách có ô tìm kiếm. Mặc định **Đà Nẵng**, các phường/xã thuộc Đà Nẵng cũ được xếp lên đầu (danh sách 94 phường/xã theo Nghị quyết 1659/NQ-UBTVQH15). Chọn tỉnh khác thì phường/xã nhập tay
+- **Nhóm món kiểu Grab**: Trà sữa - Cafe, Bún - Phở - Miến, Cơm... lọc nhanh bằng chip ở trang chủ; tự thêm / sửa / xóa nhóm (món của nhóm bị xóa chuyển về "Khác")
 - Tìm kiếm real-time theo tên món hoặc tên quán (gõ `pho` vẫn ra "Phở")
 - Xem chi tiết, **sao chép địa chỉ** 1 chạm, nút **Chỉ đường** mở Google Maps
 - Mở link nguồn (TikTok, Facebook...) ngay từ màn hình chi tiết
 - Lưu dữ liệu hoàn toàn trên máy (Hive), không cần internet hay backend
-- Material 3, tông cam – đỏ – kem – xanh lá, hỗ trợ dark mode (nút ở góc phải trang chủ)
+- Material 3, tông xanh mint nhạt kèm điểm nhấn san hô, hỗ trợ dark mode (nút ở góc phải trang chủ)
 
 ## 📁 Cấu trúc thư mục
 
 ```
 lib/
 ├── main.dart                  # Điểm vào, cấu hình Provider + theme + tiếng Việt
-├── models/food_item.dart      # Model món ăn
-├── providers/                 # FoodProvider (dữ liệu + tìm kiếm), ThemeProvider
+├── data/vn_locations.dart     # Danh sách tỉnh/thành, phường/xã Đà Nẵng
+├── models/                    # FoodItem, Category
+├── providers/                 # FoodProvider, CategoryProvider, ThemeProvider
 ├── services/                  # StorageService (Hive, ảnh), LauncherService (Maps, copy, link)
-├── screens/                   # home / detail / add_edit
-├── widgets/                   # FoodCard, FoodImage, EmptyState
+├── screens/                   # home / detail / add_edit / manage_categories
+├── widgets/                   # FoodCard, FoodImage, EmptyState, hộp chọn có tìm kiếm, dialog nhóm
 ├── theme/app_theme.dart       # Màu sắc + Material 3
 └── utils/text_utils.dart      # Bỏ dấu tiếng Việt để tìm kiếm
 tools/                         # Script tạo/vá thư mục android
@@ -82,7 +85,7 @@ APK release mặc định ký bằng debug key, đủ để cài dùng cá nhân
    ```
 4. Chạy lại app (`flutter run`) hoặc build lại APK. Nếu icon chưa đổi, gỡ app cũ rồi cài lại.
 
-Bộ icon hiện tại đã được tạo sẵn từ ảnh cloche + dĩa muỗng trên nền cam của bạn.
+Bộ icon hiện tại đã được tạo sẵn từ hình cloche + dĩa muỗng, nền xanh mint.
 
 ## 🛠 Công nghệ
 
@@ -93,3 +96,11 @@ Flutter · Material 3 · Provider · Hive · image_picker · url_launcher · pat
 - **Nút "Chỉ đường" không mở được**: kiểm tra đã chạy `tools/setup_android.sh` (cần khai báo `queries` trong AndroidManifest)
 - **Không chụp được ảnh trên giả lập**: bật camera ảo trong cấu hình AVD, hoặc dùng "Chọn từ thư viện"
 - **Dữ liệu nằm ở đâu?** Trong bộ nhớ riêng của app; gỡ app là mất dữ liệu
+
+## 🔄 Nâng cấp từ bản cũ
+
+Dữ liệu cũ vẫn dùng được: món lưu bằng ô địa chỉ đơn sẽ hiển thị như cũ, khi bấm sửa thì địa chỉ cũ nằm trong ô "Số nhà, tên đường" để bạn tách lại. Món cũ được xếp vào nhóm "Khác".
+
+## 📍 Cập nhật danh sách phường/xã
+
+Danh sách nằm ở `lib/data/vn_locations.dart` (hai mảng `_oldDaNang` và `_oldQuangNam`). Nếu tên đơn vị hành chính thay đổi, chỉ cần sửa trong file này.

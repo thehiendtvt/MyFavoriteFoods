@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
 
 /// Màn hình trống: chưa có món nào, hoặc tìm không thấy kết quả.
 class EmptyState extends StatelessWidget {
@@ -21,12 +20,12 @@ class EmptyState extends StatelessWidget {
               height: 120,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: theme.colorScheme.secondaryContainer,
+                color: theme.colorScheme.primaryContainer,
               ),
               child: Icon(
                 isSearch ? Icons.search_off_rounded : Icons.restaurant_rounded,
                 size: 56,
-                color: AppColors.orange,
+                color: theme.colorScheme.primary,
               ),
             ),
             const SizedBox(height: 24),

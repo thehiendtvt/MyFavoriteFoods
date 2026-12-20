@@ -4,10 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../data/vn_locations.dart';
+import '../models/category.dart';
 import '../models/food_item.dart';
+import '../providers/category_provider.dart';
 import '../providers/food_provider.dart';
 import '../services/storage_service.dart';
+import '../widgets/category_dialog.dart';
 import '../widgets/food_image.dart';
+import '../widgets/picker_field.dart';
+import '../widgets/search_picker.dart';
 
 /// Màn hình thêm mới (item == null) hoặc sửa món (item != null).
 class AddEditScreen extends StatefulWidget {
@@ -22,16 +28,23 @@ class _AddEditScreenState extends State<AddEditScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _dish;
   late final TextEditingController _shop;
-  late final TextEditingController _address;
+  late final TextEditingController _street; // Số nhà + tên đường
+  late final TextEditingController _wardText; // Phường/xã nhập tay (khi không phải Đà Nẵng)
   late final TextEditingController _note;
   late final TextEditingController _link;
 
+  late String _province; // Tỉnh/thành, mặc định Đà Nẵng
+  String? _ward; // Phường/xã chọn từ danh sách (khi là Đà Nẵng)
+  late String _categoryId;
+  bool _legacy = false; // Món cũ chỉ có 1 ô địa chỉ
+
   final _picker = ImagePicker();
   String? _newImagePath; // Ảnh vừa chọn (chưa lưu vào app)
-  bool _removeImage = false; // Người dùng bấm xóa ảnh cũ
+  bool _removeImage = false;
   bool _saving = false;
 
   bool get _isEdit => widget.item != null;
+  bool get _isDefaultProvince => _province == kDefaultProvince;
 
   @override
   void initState() {
@@ -39,27 +52,47 @@ class _AddEditScreenState extends State<AddEditScreen> {
     final i = widget.item;
     _dish = TextEditingController(text: i?.dishName ?? '');
     _shop = TextEditingController(text: i?.shopName ?? '');
-    _address = TextEditingController(text: i?.address ?? '');
     _note = TextEditingController(text: i?.note ?? '');
     _link = TextEditingController(text: i?.sourceLink ?? '');
+
+    if (i == null) {
+      _street = TextEditingController();
+      _wardText = TextEditingController();
+      _province = kDefaultProvince;
+      // Đang lọc nhóm nào thì mặc định thêm vào nhóm đó
+      _categoryId = context.read<FoodProvider>().categoryId ?? kOtherCategoryId;
+    } else if (i.isLegacyAddress) {
+      // Món lưu từ bản cũ: đưa nguyên địa chỉ cũ vào ô số nhà/đường
+      _legacy = true;
+      _street = TextEditingController(text: i.address);
+      _wardText = TextEditingController();
+      _province = kDefaultProvince;
+      _categoryId = i.categoryId;
+    } else {
+      _street = TextEditingController(text: i.street);
+      _province = i.province.isEmpty ? kDefaultProvince : i.province;
+      if (_province == kDefaultProvince) {
+        _ward = i.ward.isEmpty ? null : i.ward;
+        _wardText = TextEditingController();
+      } else {
+        _wardText = TextEditingController(text: i.ward);
+      }
+      _categoryId = i.categoryId;
+    }
   }
 
   @override
   void dispose() {
-    for (final c in [_dish, _shop, _address, _note, _link]) {
+    for (final c in [_dish, _shop, _street, _wardText, _note, _link]) {
       c.dispose();
     }
     super.dispose();
   }
 
-  /// Chụp ảnh hoặc chọn từ thư viện.
+  // ---------- Ảnh ----------
   Future<void> _pickImage(ImageSource source) async {
     try {
-      final file = await _picker.pickImage(
-        source: source,
-        maxWidth: 1600,
-        imageQuality: 85,
-      );
+      final file = await _picker.pickImage(source: source, maxWidth: 1600, imageQuality: 85);
       if (file != null) {
         setState(() {
           _newImagePath = file.path;
@@ -104,6 +137,47 @@ class _AddEditScreenState extends State<AddEditScreen> {
     );
   }
 
+  // ---------- Địa chỉ ----------
+  Future<void> _pickProvince() async {
+    final v = await showSearchPicker(
+      context,
+      title: 'Chọn tỉnh / thành phố',
+      items: kProvinceItems,
+      selected: _province,
+      autofocus: false,
+    );
+    if (v != null && v != _province) {
+      setState(() {
+        _province = v;
+        _ward = null; // Đổi tỉnh thì xóa phường/xã đã chọn
+        _wardText.clear();
+      });
+    }
+  }
+
+  Future<void> _pickWard() async {
+    final v = await showSearchPicker(
+      context,
+      title: 'Chọn phường / xã',
+      items: kDaNangWardItems,
+      selected: _ward,
+    );
+    if (v != null) setState(() => _ward = v);
+  }
+
+  // ---------- Nhóm món ----------
+  Future<void> _addCategory() async {
+    final cats = context.read<CategoryProvider>();
+    final res = await showCategoryDialog(
+      context,
+      takenNames: cats.items.map((e) => e.name).toList(),
+    );
+    if (res == null) return;
+    final c = await cats.add(res.name, res.emoji);
+    if (mounted) setState(() => _categoryId = c.id);
+  }
+
+  // ---------- Lưu ----------
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
@@ -111,22 +185,33 @@ class _AddEditScreenState extends State<AddEditScreen> {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
 
-    // Xác định đường dẫn ảnh cuối cùng
     String? imagePath = widget.item?.imagePath;
     if (_removeImage) imagePath = null;
     if (_newImagePath != null) {
       imagePath = await StorageService.saveImage(_newImagePath!);
     }
 
+    final ward = _isDefaultProvince ? (_ward ?? '') : _wardText.text.trim();
+    final street = _street.text.trim();
     final item = FoodItem(
       id: widget.item?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
       dishName: _dish.text.trim(),
       shopName: _shop.text.trim(),
-      address: _address.text.trim(),
+      street: street,
+      ward: ward,
+      province: _province,
+      // Địa chỉ đầy đủ được ghép tự động để hiển thị, sao chép và chỉ đường
+      address: FoodItem.composeAddress(
+        street: street,
+        ward: ward,
+        province: _province,
+        skipIfContained: _legacy,
+      ),
+      categoryId: _categoryId,
       note: _note.text.trim(),
       sourceLink: _link.text.trim(),
       imagePath: imagePath,
-      createdAt: widget.item?.createdAt ?? DateTime.now(), // Ngày thêm tự động
+      createdAt: widget.item?.createdAt ?? DateTime.now(),
     );
 
     if (_isEdit) {
@@ -146,6 +231,8 @@ class _AddEditScreenState extends State<AddEditScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final cats = context.watch<CategoryProvider>().items;
     final existing = _removeImage ? null : widget.item?.imagePath;
     final hasPreview = _newImagePath != null || FoodImage.hasImage(existing);
 
@@ -172,12 +259,11 @@ class _AddEditScreenState extends State<AddEditScreen> {
                       : hasPreview
                           ? FoodImage(path: existing)
                           : Container(
-                              color: theme.colorScheme.secondaryContainer,
+                              color: cs.primaryContainer,
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(Icons.add_a_photo_rounded,
-                                      size: 40, color: theme.colorScheme.primary),
+                                  Icon(Icons.add_a_photo_rounded, size: 40, color: cs.primary),
                                   const SizedBox(height: 8),
                                   const Text('Thêm hình ảnh (tùy chọn)'),
                                 ],
@@ -200,7 +286,7 @@ class _AddEditScreenState extends State<AddEditScreen> {
               ),
             const SizedBox(height: 16),
 
-            // ----- Form -----
+            // ----- Tên món, tên quán -----
             TextFormField(
               controller: _dish,
               textCapitalization: TextCapitalization.sentences,
@@ -222,20 +308,74 @@ class _AddEditScreenState extends State<AddEditScreen> {
               ),
               validator: (v) => _required(v, 'tên quán'),
             ),
-            const SizedBox(height: 14),
+
+            // ----- Nhóm món -----
+            const SizedBox(height: 18),
+            Text('Nhóm món', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final c in cats)
+                  ChoiceChip(
+                    label: Text('${c.emoji} ${c.name}'),
+                    selected: _categoryId == c.id,
+                    showCheckmark: false,
+                    selectedColor: cs.primaryContainer,
+                    onSelected: (_) => setState(() => _categoryId = c.id),
+                  ),
+                ActionChip(
+                  avatar: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Thêm nhóm'),
+                  onPressed: _addCategory,
+                ),
+              ],
+            ),
+
+            // ----- Địa chỉ -----
+            const SizedBox(height: 20),
+            Text('Địa chỉ', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
             TextFormField(
-              controller: _address,
-              textCapitalization: TextCapitalization.sentences,
-              minLines: 2,
-              maxLines: 3,
+              controller: _street,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
               decoration: const InputDecoration(
-                labelText: 'Địa chỉ đầy đủ *',
-                hintText: 'Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành',
-                prefixIcon: Icon(Icons.place_rounded),
+                labelText: 'Số nhà, tên đường *',
+                hintText: 'VD: 123 Nguyễn Văn Linh, kiệt 25',
+                prefixIcon: Icon(Icons.signpost_rounded),
               ),
-              validator: (v) => _required(v, 'địa chỉ'),
+              validator: (v) => _required(v, 'số nhà / tên đường'),
             ),
             const SizedBox(height: 14),
+            if (_isDefaultProvince)
+              PickerField(
+                label: 'Phường / xã',
+                value: _ward,
+                icon: Icons.holiday_village_rounded,
+                onTap: _pickWard,
+                onClear: () => setState(() => _ward = null),
+              )
+            else
+              TextFormField(
+                controller: _wardText,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Phường / xã',
+                  prefixIcon: Icon(Icons.holiday_village_rounded),
+                ),
+              ),
+            const SizedBox(height: 14),
+            PickerField(
+              label: 'Tỉnh / thành phố',
+              value: _province,
+              icon: Icons.location_city_rounded,
+              onTap: _pickProvince,
+            ),
+
+            // ----- Ghi chú, link -----
+            const SizedBox(height: 20),
             TextFormField(
               controller: _note,
               textCapitalization: TextCapitalization.sentences,

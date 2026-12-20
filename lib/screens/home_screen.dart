@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../providers/category_provider.dart';
 import '../providers/food_provider.dart';
 import '../providers/theme_provider.dart';
 import '../theme/app_theme.dart';
@@ -8,6 +9,7 @@ import '../widgets/empty_state.dart';
 import '../widgets/food_card.dart';
 import 'add_edit_screen.dart';
 import 'detail_screen.dart';
+import 'manage_categories_screen.dart';
 
 /// Màn hình chính: thanh tìm kiếm + danh sách món đã lưu.
 class HomeScreen extends StatefulWidget {
@@ -29,23 +31,26 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<FoodProvider>();
+    final cats = context.watch<CategoryProvider>();
     final items = provider.items;
 
     return Scaffold(
       body: Column(
         children: [
           _buildHeader(context, provider),
+          _buildChips(context, provider, cats),
           Expanded(
             child: provider.isEmpty
                 ? const EmptyState()
                 : items.isEmpty
                     ? const EmptyState(isSearch: true)
                     : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
                         itemCount: items.length,
                         separatorBuilder: (_, __) => const SizedBox(height: 12),
                         itemBuilder: (_, i) => FoodCard(
                           item: items[i],
+                          category: cats.byIdOrOther(items[i].categoryId),
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
@@ -64,6 +69,49 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         icon: const Icon(Icons.add_rounded),
         label: const Text('Thêm món'),
+      ),
+    );
+  }
+
+  /// Hàng chip lọc theo nhóm món (kiểu Grab) + nút quản lý nhóm.
+  Widget _buildChips(BuildContext context, FoodProvider provider, CategoryProvider cats) {
+    final cs = Theme.of(context).colorScheme;
+    Widget chip(String label, bool selected, VoidCallback onTap) => Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: ChoiceChip(
+            label: Text(label),
+            selected: selected,
+            showCheckmark: false,
+            selectedColor: cs.primaryContainer,
+            labelStyle: TextStyle(
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+              color: selected ? cs.onPrimaryContainer : null,
+            ),
+            onSelected: (_) => onTap(),
+          ),
+        );
+    return SizedBox(
+      height: 56,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 10, 8, 6),
+        children: [
+          chip('Tất cả', provider.categoryId == null, () => provider.setCategory(null)),
+          for (final c in cats.items)
+            chip('${c.emoji} ${c.name}', provider.categoryId == c.id,
+                () => provider.setCategory(provider.categoryId == c.id ? null : c.id)),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ActionChip(
+              avatar: const Icon(Icons.tune_rounded, size: 18),
+              label: const Text('Quản lý'),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ManageCategoriesScreen()),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

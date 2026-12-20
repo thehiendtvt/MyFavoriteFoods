@@ -5,19 +5,45 @@ import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../models/category.dart';
 import '../models/food_item.dart';
 
 /// Quản lý toàn bộ dữ liệu local: danh sách món (Hive), cài đặt, file ảnh.
 class StorageService {
   static late Box<String> _foods;
   static late Box<String> _settings;
+  static late Box<String> _categories;
 
   /// Gọi 1 lần trong main() trước runApp.
   static Future<void> init() async {
     await Hive.initFlutter();
     _foods = await Hive.openBox<String>('foods');
     _settings = await Hive.openBox<String>('settings');
+    _categories = await Hive.openBox<String>('categories');
+    // Lần đầu mở app: tạo sẵn bộ nhóm món mặc định
+    if (_settings.get('cats_seeded') != '1') {
+      for (final c in kDefaultCategories) {
+        await _categories.put(c.id, jsonEncode(c.toJson()));
+      }
+      await _settings.put('cats_seeded', '1');
+    }
   }
+
+  // ---------- Nhóm món ----------
+  static List<Category> getCategories() {
+    final result = <Category>[];
+    for (final raw in _categories.values) {
+      try {
+        result.add(Category.fromJson(jsonDecode(raw) as Map<String, dynamic>));
+      } catch (_) {}
+    }
+    return result;
+  }
+
+  static Future<void> saveCategory(Category c) =>
+      _categories.put(c.id, jsonEncode(c.toJson()));
+
+  static Future<void> deleteCategory(String id) => _categories.delete(id);
 
   // ---------- Món ăn ----------
   static List<FoodItem> getAll() {

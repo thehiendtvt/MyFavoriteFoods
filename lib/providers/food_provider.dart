@@ -8,20 +8,47 @@ import '../utils/text_utils.dart';
 class FoodProvider extends ChangeNotifier {
   List<FoodItem> _items = [];
   String _query = '';
+  String? _categoryId; // null = hiện tất cả nhóm
 
   int get total => _items.length;
   bool get isEmpty => _items.isEmpty;
   String get query => _query;
+  String? get categoryId => _categoryId;
 
-  /// Danh sách đã lọc theo từ khóa (tên món hoặc tên quán, không phân biệt dấu).
+  /// Danh sách đã lọc theo nhóm + từ khóa (tên món hoặc tên quán, không phân biệt dấu).
   List<FoodItem> get items {
-    if (_query.trim().isEmpty) return List.unmodifiable(_items);
-    final q = normalizeText(_query);
-    return _items
-        .where((e) =>
-            normalizeText(e.dishName).contains(q) ||
-            normalizeText(e.shopName).contains(q))
-        .toList();
+    Iterable<FoodItem> list = _items;
+    if (_categoryId != null) {
+      list = list.where((e) => e.categoryId == _categoryId);
+    }
+    if (_query.trim().isNotEmpty) {
+      final q = normalizeText(_query);
+      list = list.where((e) =>
+          normalizeText(e.dishName).contains(q) ||
+          normalizeText(e.shopName).contains(q));
+    }
+    return list.toList();
+  }
+
+  /// Số món trong một nhóm (không phụ thuộc bộ lọc).
+  int countIn(String categoryId) =>
+      _items.where((e) => e.categoryId == categoryId).length;
+
+  void setCategory(String? id) {
+    _categoryId = id;
+    notifyListeners();
+  }
+
+  /// Chuyển toàn bộ món từ nhóm [from] sang nhóm [to] (khi xóa nhóm).
+  Future<void> moveCategory(String from, String to) async {
+    for (var i = 0; i < _items.length; i++) {
+      if (_items[i].categoryId != from) continue;
+      final m = _items[i].toJson()..['categoryId'] = to;
+      final moved = FoodItem.fromJson(m);
+      await StorageService.save(moved);
+      _items[i] = moved;
+    }
+    notifyListeners();
   }
 
   void load() {

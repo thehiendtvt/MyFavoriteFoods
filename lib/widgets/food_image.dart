@@ -31,13 +31,13 @@ class FoodImage extends StatelessWidget {
       height: height,
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFFFFE3C2), Color(0xFFFFC9A3)],
+          colors: [Color(0xFFE0F5F0), Color(0xFFBDEBE2)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
       ),
       child: const Center(
-        child: Icon(Icons.ramen_dining_rounded, size: 40, color: AppColors.orange),
+        child: Icon(Icons.ramen_dining_rounded, size: 40, color: AppColors.primary),
       ),
     );
   }

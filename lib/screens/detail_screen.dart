@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../models/food_item.dart';
+import '../providers/category_provider.dart';
 import '../providers/food_provider.dart';
 import '../services/launcher_service.dart';
 import '../widgets/food_image.dart';
@@ -21,6 +22,7 @@ class DetailScreen extends StatelessWidget {
 
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
+    final category = context.watch<CategoryProvider>().byIdOrOther(item.categoryId);
 
     return Scaffold(
       body: CustomScrollView(
@@ -89,7 +91,21 @@ class DetailScreen extends StatelessWidget {
                       ),
                     ),
                   ]),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Chip(
+                      avatar: Text(category.emoji),
+                      label: Text(category.name),
+                      backgroundColor: cs.primaryContainer,
+                      labelStyle: TextStyle(
+                        color: cs.onPrimaryContainer,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      side: BorderSide.none,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   _InfoCard(
                     icon: Icons.place_rounded,
                     label: 'Địa chỉ',

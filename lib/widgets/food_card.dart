@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/category.dart';
 import '../models/food_item.dart';
 import '../services/launcher_service.dart';
 import 'food_image.dart';
@@ -7,9 +8,10 @@ import 'food_image.dart';
 /// Card hiển thị một món ở danh sách chính.
 class FoodCard extends StatelessWidget {
   final FoodItem item;
+  final Category? category;
   final VoidCallback onTap;
 
-  const FoodCard({super.key, required this.item, required this.onTap});
+  const FoodCard({super.key, required this.item, this.category, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -73,6 +75,23 @@ class FoodCard extends StatelessWidget {
                         ),
                       ],
                     ),
+                    if (category != null) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: cs.primaryContainer,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          '${category!.emoji} ${category!.name}',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: cs.onPrimaryContainer,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
