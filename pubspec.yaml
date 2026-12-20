@@ -1,0 +1,37 @@
+name: mon_ngon_cua_toi
+description: Ứng dụng lưu lại món ngon và quán ăn yêu thích.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  provider: ^6.1.2          # Quản lý state
+  hive: ^2.2.3              # Lưu trữ local
+  hive_flutter: ^1.1.0
+  path_provider: ^2.1.4     # Thư mục lưu ảnh
+  image_picker: ^1.1.2      # Chụp / chọn ảnh
+  url_launcher: ^6.3.0      # Mở Google Maps, link nguồn
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.1
+
+flutter:
+  uses-material-design: true
+
+# Cấu hình icon: chạy `dart run flutter_launcher_icons`
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon/icon.png"
+  adaptive_icon_background: "assets/icon/icon_bg.png"
+  adaptive_icon_foreground: "assets/icon/icon_fg.png"
