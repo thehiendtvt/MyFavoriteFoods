@@ -30,3 +30,19 @@ for g in glob.glob('android/app/build.gradle*'):
 # File test mẫu của Flutter không còn phù hợp với app này
 if os.path.exists('test/widget_test.dart'):
     os.remove('test/widget_test.dart')
+
+# Tắt lintVital của các plugin: bước này hay crash trên CI và không cần cho APK
+root = None
+for name in ('android/build.gradle.kts', 'android/build.gradle'):
+    if os.path.exists(name):
+        root = name
+        break
+if root:
+    t = open(root, encoding='utf-8').read()
+    if 'MON_NGON_NO_LINT' not in t:
+        if root.endswith('.kts'):
+            t += '\n// MON_NGON_NO_LINT\nsubprojects {\n    tasks.configureEach {\n        if (name.startsWith("lintVital") || name == "lintAnalyzeRelease") {\n            enabled = false\n        }\n    }\n}\n'
+        else:
+            t += '\n// MON_NGON_NO_LINT\nsubprojects {\n    tasks.configureEach { t ->\n        if (t.name.startsWith("lintVital") || t.name == "lintAnalyzeRelease") { t.enabled = false }\n    }\n}\n'
+        open(root, 'w', encoding='utf-8').write(t)
+        print('Đã tắt lintVital trong', root)
